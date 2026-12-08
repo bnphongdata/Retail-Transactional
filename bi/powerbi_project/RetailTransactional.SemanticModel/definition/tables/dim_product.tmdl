@@ -1,0 +1,51 @@
+table dim_product
+	lineageTag: 22167d80-45e8-4904-991b-c24b7f6df9e3
+
+	column product_sk
+		dataType: int64
+		isKey
+		lineageTag: 233861d2-b37a-494a-852a-87218ebb2090
+		summarizeBy: none
+		sourceColumn: product_sk
+
+	column product_category
+		dataType: string
+		lineageTag: d60ce1f1-8682-4b0e-9cd3-a24fe5e1ed1a
+		sourceColumn: product_category
+
+	column brand_raw
+		dataType: string
+		isHidden
+		lineageTag: fd68b284-f5be-4142-9081-03f9e2988663
+		sourceColumn: brand_raw
+
+	column brand_clean
+		dataType: string
+		lineageTag: 9c46e2a8-14c4-4576-8f6a-16f7d24b3060
+		sourceColumn: brand_clean
+
+	column product_type
+		dataType: string
+		lineageTag: 9680823b-ad11-4486-a3c2-d16bbf7d6996
+		sourceColumn: product_type
+
+	column product_name
+		dataType: string
+		lineageTag: 699020da-6e55-4d5a-a1f3-4727d10ee6af
+		sourceColumn: product_name
+
+	column abc_class
+		dataType: string
+		lineageTag: 90fced26-3bc9-4df6-ab0f-c02f94ddd9b4
+		sourceColumn: abc_class
+
+	partition dim_product = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\\dim_product.csv"), [Delimiter=",", Columns=7, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    ChangedType = Table.TransformColumnTypes(PromotedHeaders, {{"product_sk", Int64.Type}, {"product_category", type text}, {"brand_raw", type text}, {"brand_clean", type text}, {"product_type", type text}, {"product_name", type text}, {"abc_class", type text}}, "en-US")
+				in
+				    ChangedType
+

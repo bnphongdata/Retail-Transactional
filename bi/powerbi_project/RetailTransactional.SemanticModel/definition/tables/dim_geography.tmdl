@@ -1,0 +1,38 @@
+table dim_geography
+	lineageTag: c61b464b-c2b5-4e68-b47e-6e3e0412907a
+
+	column geography_sk
+		dataType: int64
+		isKey
+		lineageTag: 39379fe7-3529-4a20-8b17-6a45d2a762f1
+		summarizeBy: none
+		sourceColumn: geography_sk
+
+	column country_clean
+		dataType: string
+		lineageTag: 75909362-7752-430f-8764-14bd0072f260
+		dataCategory: Country
+		sourceColumn: country_clean
+
+	column state_clean
+		dataType: string
+		lineageTag: b695b465-3880-4621-9be5-fa94052bd43f
+		dataCategory: StateOrProvince
+		sourceColumn: state_clean
+
+	column city_clean
+		dataType: string
+		lineageTag: 8ca4e626-68d5-4be8-9dae-c94387151025
+		dataCategory: City
+		sourceColumn: city_clean
+
+	partition dim_geography = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\\dim_geography.csv"), [Delimiter=",", Columns=4, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    ChangedType = Table.TransformColumnTypes(PromotedHeaders, {{"geography_sk", Int64.Type}, {"country_clean", type text}, {"state_clean", type text}, {"city_clean", type text}}, "en-US")
+				in
+				    ChangedType
+

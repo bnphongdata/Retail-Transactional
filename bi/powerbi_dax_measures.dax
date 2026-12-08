@@ -1,0 +1,121 @@
+/* ============================================================================
+   Retail Transactional Executive BI — Power BI DAX Semantic Layer
+   Author: Bùi Nhất Phong (bnphongdata)
+   Semantic Model Laws:
+     1. Auto Date/Time MUST be disabled; mark dim_date[full_date] as Date Table.
+     2. Always use DIVIDE(num, den, 0) to prevent divide-by-zero visual errors.
+     3. Strict 1-to-Many single-direction filtering: dim_* [1] -> [*] fact_transactions.
+     4. RLS-ready attributes reside in dim_geography[country_clean] & dim_customer.
+   ============================================================================ */
+
+-- 1. Core Commercial Revenue & Volume
+Gross Order Value (GOV) =
+SUM(fact_transactions[total_amount])
+
+Fulfilled Revenue =
+CALCULATE(
+    [Gross Order Value (GOV)],
+    fact_transactions[is_fulfilled] = TRUE()
+)
+
+Processing Pipeline Value =
+CALCULATE(
+    [Gross Order Value (GOV)],
+    dim_channel_ops[order_status] = "Processing"
+)
+
+Pending Backlog Value =
+CALCULATE(
+    [Gross Order Value (GOV)],
+    fact_transactions[is_pending_backlog] = TRUE()
+)
+
+Fulfillment Realization % =
+DIVIDE([Fulfilled Revenue], [Gross Order Value (GOV)], 0)
+
+Pending Backlog Share % =
+DIVIDE([Pending Backlog Value], [Gross Order Value (GOV)], 0)
+
+Transaction Count =
+COUNTROWS(fact_transactions)
+
+Total Units Sold =
+SUM(fact_transactions[quantity])
+
+Active Customers =
+CALCULATE(
+    DISTINCTCOUNT(fact_transactions[customer_sk]),
+    fact_transactions[customer_sk] <> -1
+)
+
+Guest Transactions Share % =
+DIVIDE(
+    CALCULATE([Transaction Count], fact_transactions[customer_sk] = -1),
+    [Transaction Count],
+    0
+)
+
+AOV (Mean) =
+DIVIDE([Gross Order Value (GOV)], [Transaction Count], 0)
+
+AOV (Median) =
+MEDIAN(fact_transactions[total_amount])
+
+-- 2. Customer Experience & Quality
+Valid Feedback Count =
+CALCULATE(
+    COUNTROWS(fact_transactions),
+    fact_transactions[feedback] <> "Unknown"
+)
+
+Bad Feedback Count =
+CALCULATE(
+    COUNTROWS(fact_transactions),
+    fact_transactions[is_bad_feedback] = TRUE()
+)
+
+Bad Feedback Rate % =
+DIVIDE([Bad Feedback Count], [Valid Feedback Count], 0)
+
+Average Rating =
+AVERAGE(fact_transactions[rating])
+
+-- 3. Trading-Day Normalized Time Intelligence
+Days in Period =
+DISTINCTCOUNT(dim_date[full_date])
+
+Daily GOV Run Rate =
+DIVIDE([Gross Order Value (GOV)], [Days in Period], 0)
+
+Daily Transaction Run Rate =
+DIVIDE([Transaction Count], [Days in Period], 0)
+
+GOV MTD =
+TOTALMTD([Gross Order Value (GOV)], dim_date[full_date])
+
+GOV Prior Month =
+CALCULATE([Gross Order Value (GOV)], DATEADD(dim_date[full_date], -1, MONTH))
+
+GOV MoM % =
+DIVIDE([Gross Order Value (GOV)] - [GOV Prior Month], [GOV Prior Month], 0)
+
+Daily Run Rate Prior Month =
+CALCULATE([Daily GOV Run Rate], DATEADD(dim_date[full_date], -1, MONTH))
+
+Daily Run Rate MoM % =
+DIVIDE([Daily GOV Run Rate] - [Daily Run Rate Prior Month], [Daily Run Rate Prior Month], 0)
+
+-- 4. Dynamic ABC Pareto Cumulative %
+Product Cumulative GOV % =
+VAR CurrentProdGOV = [Gross Order Value (GOV)]
+VAR TotalAllProducts = CALCULATE([Gross Order Value (GOV)], ALLSELECTED(dim_product[product_name]))
+VAR RunningGOV =
+    CALCULATE(
+        [Gross Order Value (GOV)],
+        FILTER(
+            ALLSELECTED(dim_product[product_name]),
+            [Gross Order Value (GOV)] >= CurrentProdGOV
+        )
+    )
+RETURN
+DIVIDE(RunningGOV, TotalAllProducts, 0)

@@ -1,0 +1,28 @@
+model RetailTransactional
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation Author = Bùi Nhất Phong (bnphongdata)
+
+annotation PBI_QueryOrder = ["dim_date","dim_customer","dim_product","dim_geography","dim_channel_ops","fact_transactions","DataFolder"]
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table dim_date
+ref table dim_customer
+ref table dim_product
+ref table dim_geography
+ref table dim_channel_ops
+ref table fact_transactions
+ref table DateTableTemplate_e58eddcf-c683-4deb-a049-6f4a75b1d951
+ref table LocalDateTable_a2df8686-68c4-4b84-b760-b93b96a3d675
+ref table LocalDateTable_012dcb69-65ee-409b-bf99-e589e1e00b35
+ref table LocalDateTable_11084616-d568-4d79-a262-6f5bd47f0789
+

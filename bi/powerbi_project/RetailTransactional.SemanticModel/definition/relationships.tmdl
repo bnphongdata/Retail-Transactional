@@ -1,0 +1,35 @@
+relationship FK_fact_dim_date
+	fromColumn: fact_transactions.date_sk
+	toColumn: dim_date.date_sk
+
+relationship FK_fact_dim_customer
+	fromColumn: fact_transactions.customer_sk
+	toColumn: dim_customer.customer_sk
+
+relationship FK_fact_dim_product
+	fromColumn: fact_transactions.product_sk
+	toColumn: dim_product.product_sk
+
+relationship FK_fact_dim_geography
+	fromColumn: fact_transactions.geography_sk
+	toColumn: dim_geography.geography_sk
+
+relationship FK_fact_dim_channel_ops
+	fromColumn: fact_transactions.channel_ops_sk
+	toColumn: dim_channel_ops.channel_ops_sk
+
+relationship 4d7d80ac-7f4b-436e-a298-b72c94051f5f
+	joinOnDateBehavior: datePartOnly
+	fromColumn: dim_customer.first_seen_date
+	toColumn: LocalDateTable_a2df8686-68c4-4b84-b760-b93b96a3d675.Date
+
+relationship 7c2798f1-fc59-48bf-8b5e-2d2625e175d9
+	joinOnDateBehavior: datePartOnly
+	fromColumn: dim_customer.last_seen_date
+	toColumn: LocalDateTable_012dcb69-65ee-409b-bf99-e589e1e00b35.Date
+
+relationship f9dd5786-3266-4c49-9a05-8051306a3a24
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_transactions.tx_date
+	toColumn: LocalDateTable_11084616-d568-4d79-a262-6f5bd47f0789.Date
+

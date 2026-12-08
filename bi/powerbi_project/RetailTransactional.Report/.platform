@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "RetailTransactional"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "9f118ec6-0e77-4c93-9201-e09708fadfa9"
+  }
+}

@@ -1,0 +1,4 @@
+/// Retail Transactional Star Schema Semantic Model by Bùi Nhất Phong (bnphongdata)
+database
+	compatibilityLevel: 1600
+

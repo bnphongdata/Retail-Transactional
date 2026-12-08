@@ -1,0 +1,6 @@
+/// Portable directory containing Gold Star Schema CSV files
+expression DataFolder = "D:\\Data Analyst\\Retail Transactional\\bi\\powerbi_project\\data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: a6270f8e-fc87-461a-8af9-f6301af178dc
+
+	annotation PBI_ResultType = Text
+

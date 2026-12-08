@@ -1,0 +1,35 @@
+table dim_channel_ops
+	lineageTag: b1b2ab3b-c10c-408f-90b8-063482e53736
+
+	column channel_ops_sk
+		dataType: int64
+		isKey
+		lineageTag: 4af346df-16a6-4474-8670-fd6853baec0c
+		summarizeBy: none
+		sourceColumn: channel_ops_sk
+
+	column shipping_method
+		dataType: string
+		lineageTag: f896e33b-ef7d-45c4-90f1-47e09262c412
+		sourceColumn: shipping_method
+
+	column payment_method
+		dataType: string
+		lineageTag: aa8305f7-af81-41b3-b637-3bdc003f91c3
+		sourceColumn: payment_method
+
+	column order_status
+		dataType: string
+		lineageTag: 6cce2a73-3256-4570-bc5e-923c99c9f258
+		sourceColumn: order_status
+
+	partition dim_channel_ops = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\\dim_channel_ops.csv"), [Delimiter=",", Columns=4, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    ChangedType = Table.TransformColumnTypes(PromotedHeaders, {{"channel_ops_sk", Int64.Type}, {"shipping_method", type text}, {"payment_method", type text}, {"order_status", type text}}, "en-US")
+				in
+				    ChangedType
+

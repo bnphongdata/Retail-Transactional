@@ -1,0 +1,321 @@
+table fact_transactions
+	lineageTag: ad9d2929-cab3-4098-a5b1-603863579cd4
+
+	measure 'Gross Order Value (GOV)' = SUM(fact_transactions[total_amount])
+		formatString: $#,##0,,.00M
+		displayFolder: 01 Commercial
+		lineageTag: 820e03a1-ed58-437b-a762-80ae80f22c34
+
+	measure 'GOV Exact USD' = SUM(fact_transactions[total_amount])
+		formatString: $#,##0.00
+		displayFolder: 01 Commercial
+		lineageTag: 4af01793-4a5a-4e2d-8cfa-af953faf37eb
+
+	measure 'Transaction Count' = COUNTROWS(fact_transactions)
+		formatString: #,##0
+		displayFolder: 01 Commercial
+		lineageTag: b83ea72b-c477-41f6-b38c-835e72299c2e
+
+	measure 'Total Units Sold' = SUM(fact_transactions[quantity])
+		formatString: #,##0
+		displayFolder: 01 Commercial
+		lineageTag: d2f374d5-432e-43f1-89b7-b3b0f79083da
+
+	measure 'AOV (Mean)' = DIVIDE([GOV Exact USD], [Transaction Count], 0)
+		formatString: $#,##0.00
+		displayFolder: 01 Commercial
+		lineageTag: 17219d27-e680-4b04-aabb-4a08ce1cadbe
+
+	measure 'AOV (Median)' = MEDIAN(fact_transactions[total_amount])
+		formatString: $#,##0.00
+		displayFolder: 01 Commercial
+		lineageTag: fd733856-e573-45e3-acc2-b2de05f0ec5a
+
+	measure 'Fulfilled Revenue' = CALCULATE([GOV Exact USD], fact_transactions[is_fulfilled] = TRUE())
+		formatString: $#,##0,,.00M
+		displayFolder: 02 Fulfillment & Backlog
+		lineageTag: 40ef67c4-c92f-4db7-91b4-958fa5e8640c
+
+	measure 'Fulfillment Realization %' = DIVIDE([Fulfilled Revenue], [GOV Exact USD], 0)
+		formatString: 0.0%
+		displayFolder: 02 Fulfillment & Backlog
+		lineageTag: 1c85a949-1bee-4f6c-b71f-ed2a2480b9bd
+
+	measure 'Pending Backlog Value' = CALCULATE([GOV Exact USD], fact_transactions[is_pending_backlog] = TRUE())
+		formatString: $#,##0,,.00M
+		displayFolder: 02 Fulfillment & Backlog
+		lineageTag: c1e7b39f-cf91-46e9-ac82-1af89f36f617
+
+	measure 'Pending Backlog Share %' = DIVIDE([Pending Backlog Value], [GOV Exact USD], 0)
+		formatString: 0.0%
+		displayFolder: 02 Fulfillment & Backlog
+		lineageTag: 6532080a-e6a9-4d57-9a6d-75ae2b78e898
+
+	measure 'Processing Pipeline Value' = CALCULATE([GOV Exact USD], dim_channel_ops[order_status] = "Processing")
+		formatString: $#,##0,,.00M
+		displayFolder: 02 Fulfillment & Backlog
+		lineageTag: a636194c-1a7e-4ba5-910a-29167c92cc6f
+
+	measure 'Active Customers' = CALCULATE(DISTINCTCOUNT(fact_transactions[customer_sk]), fact_transactions[customer_sk] <> -1)
+		formatString: #,##0
+		displayFolder: 03 Customer & CX
+		lineageTag: b7e45897-7010-4789-9763-008457234d73
+
+	measure 'Valid Feedback Count' = CALCULATE(COUNTROWS(fact_transactions), fact_transactions[feedback] <> "Unknown")
+		formatString: #,##0
+		displayFolder: 03 Customer & CX
+		lineageTag: 8b632d04-382c-4dde-a35f-7f0f9b41bdb6
+
+	measure 'Bad Feedback Count' = CALCULATE(COUNTROWS(fact_transactions), fact_transactions[is_bad_feedback] = TRUE())
+		formatString: #,##0
+		displayFolder: 03 Customer & CX
+		lineageTag: ad05f1ba-b800-4869-918c-9df396fcba78
+
+	measure 'Bad Feedback Rate %' = DIVIDE([Bad Feedback Count], [Valid Feedback Count], 0)
+		formatString: 0.00%
+		displayFolder: 03 Customer & CX
+		lineageTag: 0b918394-d220-4fa8-a05e-c7ef990a1572
+
+	measure 'Bad Feedback vs 12% Target (pp)' = ([Bad Feedback Rate %] - 0.12) * 100
+		formatString: +0.00" pp";-0.00" pp";0.00" pp"
+		displayFolder: 03 Customer & CX
+		lineageTag: a63a532b-96af-47b1-9aa1-175b9e6ed910
+
+	measure 'Average Rating' = AVERAGE(fact_transactions[rating])
+		formatString: 0.00
+		displayFolder: 03 Customer & CX
+		lineageTag: eb9c0d04-4914-4800-acab-10e382d7f30a
+
+	measure 'Days in Period' = CALCULATE(DISTINCTCOUNT(dim_date[full_date]), dim_date[date_sk] <> -1)
+		formatString: #,##0
+		displayFolder: 04 Time Intelligence
+		lineageTag: 03503dbc-4abf-4ec5-bc4a-e913ea48ab34
+
+	measure 'Daily GOV Run Rate' = DIVIDE([GOV Exact USD], [Days in Period], 0)
+		formatString: $#,##0,.0K
+		displayFolder: 04 Time Intelligence
+		lineageTag: a63e08a7-28d2-4744-bccb-88181eb67737
+
+	measure 'GOV MTD' = TOTALMTD([GOV Exact USD], dim_date[full_date])
+		formatString: $#,##0,,.00M
+		displayFolder: 04 Time Intelligence
+		lineageTag: 6f9a55e7-7a2b-4c81-ae44-6d43a09a8be8
+
+	measure 'GOV Share of Selection %' = DIVIDE([GOV Exact USD], CALCULATE([GOV Exact USD], ALLSELECTED(fact_transactions)), 0)
+		formatString: 0.0%
+		displayFolder: 05 Pareto & Guardrails
+		lineageTag: 4d51ec58-ee5b-4d18-a601-eb5464fc6b42
+
+	measure 'Small Sample Guardrail' = IF([Transaction Count] < 30, "⚠ n < 30", "OK (n >= 30)")
+		displayFolder: 05 Pareto & Guardrails
+		lineageTag: 28cb4507-8c5c-4c4e-8d20-97cc1a27446a
+
+	column tx_row_sk
+		dataType: int64
+		isKey
+		lineageTag: 38542f90-1c9c-4d1e-abe8-66d5a23a3b28
+		summarizeBy: sum
+		sourceColumn: tx_row_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column transaction_id_raw
+		dataType: int64
+		lineageTag: dfb833a7-836a-4613-844c-fdc158c22d76
+		summarizeBy: sum
+		sourceColumn: transaction_id_raw
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_sk
+		dataType: int64
+		isHidden
+		lineageTag: 145c77f8-d1a7-46e0-993e-5b131170df99
+		summarizeBy: none
+		sourceColumn: date_sk
+
+	column customer_sk
+		dataType: int64
+		isHidden
+		lineageTag: e55cd51c-2063-4468-a83b-fe3b779aafe9
+		summarizeBy: none
+		sourceColumn: customer_sk
+
+	column product_sk
+		dataType: int64
+		isHidden
+		lineageTag: 389be5d9-e345-4233-82f4-cb01a5222d4f
+		summarizeBy: none
+		sourceColumn: product_sk
+
+	column geography_sk
+		dataType: int64
+		isHidden
+		lineageTag: 7ec98e10-dd86-44f8-9b5c-077df35d8e4d
+		summarizeBy: none
+		sourceColumn: geography_sk
+
+	column channel_ops_sk
+		dataType: int64
+		isHidden
+		lineageTag: 32c62516-a996-4780-9eb9-26abd1416d75
+		summarizeBy: none
+		sourceColumn: channel_ops_sk
+
+	column tx_date
+		dataType: dateTime
+		formatString: yyyy-MM-dd
+		lineageTag: 0dedef40-5d48-483e-8e58-641adb8b01e4
+		summarizeBy: none
+		sourceColumn: tx_date
+
+		variation Variation
+			isDefault
+			relationship: f9dd5786-3266-4c49-9a05-8051306a3a24
+			defaultHierarchy: LocalDateTable_11084616-d568-4d79-a262-6f5bd47f0789.'Date Hierarchy'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column hour_of_day
+		dataType: int64
+		lineageTag: ea130a84-dc39-484f-9f46-bdeae065d7cc
+		summarizeBy: sum
+		sourceColumn: hour_of_day
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_part
+		dataType: string
+		lineageTag: 18348c11-363a-451c-86aa-e0fccc45631e
+		summarizeBy: none
+		sourceColumn: day_part
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_segment_at_tx
+		dataType: string
+		lineageTag: e38f627c-5b18-4f4b-b36d-9985dee9d3b0
+		summarizeBy: none
+		sourceColumn: customer_segment_at_tx
+
+		annotation SummarizationSetBy = Automatic
+
+	column income_tier_at_tx
+		dataType: string
+		lineageTag: 53732c24-6c3c-4bbe-af1f-12572be66fe4
+		summarizeBy: none
+		sourceColumn: income_tier_at_tx
+
+		annotation SummarizationSetBy = Automatic
+
+	column gender_at_tx
+		dataType: string
+		lineageTag: f457c512-2067-4a89-a522-440ca1143be2
+		summarizeBy: none
+		sourceColumn: gender_at_tx
+
+		annotation SummarizationSetBy = Automatic
+
+	column age_band_at_tx
+		dataType: string
+		lineageTag: b6b883cd-44ab-42ad-85dd-ecf248438618
+		summarizeBy: none
+		sourceColumn: age_band_at_tx
+
+		annotation SummarizationSetBy = Automatic
+
+	column quantity
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 468810f7-1757-49f9-bf99-8f09d07ce7fe
+		summarizeBy: sum
+		sourceColumn: quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit_amount
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: da4339a0-b8dc-4641-af97-cc082cafdbf2
+		summarizeBy: sum
+		sourceColumn: unit_amount
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_amount
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 7be2261f-359d-4a51-8800-6fa540d6cab9
+		summarizeBy: sum
+		sourceColumn: total_amount
+
+		annotation SummarizationSetBy = Automatic
+
+	column currency
+		dataType: string
+		lineageTag: 4e64937f-0034-4773-8d97-39de8bf8eed8
+		summarizeBy: none
+		sourceColumn: currency
+
+		annotation SummarizationSetBy = Automatic
+
+	column rating
+		dataType: int64
+		lineageTag: 2d7c8107-1734-4b26-a930-37526bd9ccc9
+		summarizeBy: sum
+		sourceColumn: rating
+
+		annotation SummarizationSetBy = Automatic
+
+	column feedback
+		dataType: string
+		lineageTag: 05840a29-d627-413b-9cf4-d755b9e3ab8b
+		summarizeBy: none
+		sourceColumn: feedback
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_fulfilled
+		dataType: boolean
+		lineageTag: 601fca9f-1f49-4893-a808-012033811686
+		summarizeBy: none
+		sourceColumn: is_fulfilled
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_pending_backlog
+		dataType: boolean
+		lineageTag: 17d15ca4-0de7-4ea6-8cf2-6e62a24d78e4
+		summarizeBy: none
+		sourceColumn: is_pending_backlog
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_bad_feedback
+		dataType: boolean
+		lineageTag: fd8adb05-df36-4491-a028-385edc274c3d
+		summarizeBy: none
+		sourceColumn: is_bad_feedback
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_missing_date
+		dataType: boolean
+		lineageTag: c584e652-5cff-41a1-9867-ecab4bc7ebd3
+		summarizeBy: none
+		sourceColumn: is_missing_date
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_transactions = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\\fact_transactions.csv"), [Delimiter=",", Columns=24, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    ChangedType = Table.TransformColumnTypes(PromotedHeaders, {{"tx_row_sk", Int64.Type}, {"transaction_id_raw", Int64.Type}, {"date_sk", Int64.Type}, {"customer_sk", Int64.Type}, {"product_sk", Int64.Type}, {"geography_sk", Int64.Type}, {"channel_ops_sk", Int64.Type}, {"tx_date", type date}, {"hour_of_day", Int64.Type}, {"day_part", type text}, {"customer_segment_at_tx", type text}, {"income_tier_at_tx", type text}, {"gender_at_tx", type text}, {"age_band_at_tx", type text}, {"quantity", Int64.Type}, {"unit_amount", type number}, {"total_amount", type number}, {"currency", type text}, {"rating", Int64.Type}, {"feedback", type text}, {"is_fulfilled", type logical}, {"is_pending_backlog", type logical}, {"is_bad_feedback", type logical}, {"is_missing_date", type logical}}, "en-US")
+				in
+				    ChangedType
+

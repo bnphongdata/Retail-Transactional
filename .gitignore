@@ -1,0 +1,28 @@
+# Python & uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Raw large datasets & local warehouse binaries
+retail_data.csv/
+*.csv
+*.zip
+data/bronze/
+data/silver/
+data/gold/
+data/*.duckdb
+data/*.duckdb.wal
+
+# Office & OS lock/temp files
+~$*
+*.tmp
+.DS_Store
+Thumbs.db
+.env
+
+# Power BI Desktop local cache
+.pbi/
+**/.pbi/
